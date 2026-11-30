@@ -1,0 +1,145 @@
+Project zoo_market {
+  database_type: 'PostgreSQL'
+  Note: 'Интернет-магазин «Зоология»'
+}
+
+enum user_role {
+  buyer
+  breeder
+}
+
+enum order_status {
+  created
+  paid
+  completed
+  cancelled
+}
+
+enum delivery_type {
+  pickup
+  delivery
+}
+
+enum delivery_status {
+  created
+  in_transit
+  delivered
+  cancelled
+}
+
+enum animal_type {
+  cat
+  dog
+}
+
+enum record_type {
+  grooming
+  boarding
+  walking
+  vet
+}
+
+enum record_status {
+  created
+  paid
+  completed
+  cancelled
+}
+
+Table users {
+  id integer [primary key, increment]
+  first_nm varchar [not null]
+  last_nm varchar [not null]
+  middle_nm varchar
+  birth_dt date
+  phone_num varchar [not null, unique]
+  email varchar [not null, unique]
+  role user_role [not null, default: 'buyer', note: 'Покупатель или заводчик']
+  created_at_dttm timestamp [not null, default: `now()`]
+}
+
+Table products {
+  id integer [primary key, increment]
+  title varchar [not null]
+  description varchar
+  category varchar [note: 'Корма, аксессуары, игрушки и т. д.']
+  price decimal(10, 2) [not null]
+  stock_quantity int [not null, default: 0]
+}
+
+Table comments {
+  id integer [primary key, increment]
+  user_id integer [ref: > users.id, not null]
+  product_id integer [ref: > products.id, not null]
+  text varchar
+  created_at_dttm timestamp [not null, default: `now()`]
+}
+
+Table favorites {
+  id integer [primary key, increment]
+  user_id integer [ref: > users.id, not null]
+  product_id integer [ref: > products.id, not null]
+  added_at_dttm timestamp [not null, default: `now()`]
+
+  indexes {
+    (user_id, product_id) [unique]
+  }
+}
+
+Table orders {
+  id integer [primary key, increment]
+  public_id uuid [not null, unique, default: `gen_random_uuid()`, note: 'Внешний идентификатор заказа: уходит в курьерскую службу и приходит от неё обратно']
+  user_id integer [ref: > users.id, not null]
+  status order_status [not null, default: 'created']
+  total_price decimal(10, 2) [not null]
+  created_at_dttm timestamp [not null, default: `now()`]
+}
+
+Table orders_x_products {
+  id integer [primary key, increment]
+  order_id integer [ref: > orders.id, not null]
+  product_id integer [ref: > products.id, not null]
+  quantity int [not null, default: 1]
+  price decimal(10, 2) [not null, note: 'Цена на момент заказа']
+
+  indexes {
+    (order_id, product_id) [unique]
+  }
+}
+
+Table delivery {
+  id integer [primary key, increment]
+  order_id integer [ref: - orders.id, not null, unique]
+  delivery_type delivery_type [not null]
+  address varchar [not null, note: 'Адрес магазина (pickup) или адрес доставки (delivery)']
+  tracking_number varchar [note: 'Номер отправления курьерской службы']
+  status delivery_status [not null, default: 'created', note: 'Статус приходит от курьерской службы по orders.public_id']
+  updated_at_dttm timestamp
+}
+
+Table bank_cards {
+  id integer [primary key, increment]
+  user_id integer [ref: > users.id, not null]
+  bank_token varchar [not null, note: 'Токен карты в банке']
+  last4_num varchar(4) [not null]
+}
+
+Table donations {
+  id integer [primary key, increment]
+  user_id integer [ref: > users.id, not null]
+  fund_title varchar [not null]
+  amount decimal(10, 2) [not null]
+  donated_at_dttm timestamp [not null, default: `now()`]
+}
+
+Table records {
+  id integer [primary key, increment]
+  user_id integer [ref: > users.id, not null]
+  record_type record_type [not null, note: 'Услуга для животных или приём в ветклинике']
+  title varchar [not null, note: 'Название услуги или клиники']
+  animal_type animal_type [not null, note: 'Вид животного: кошка или собака']
+  price decimal(10, 2)
+  starts_at_dttm timestamp [not null]
+  status record_status [not null, default: 'created']
+  created_at_dttm timestamp [not null, default: `now()`]
+}
