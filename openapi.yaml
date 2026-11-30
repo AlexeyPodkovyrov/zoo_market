@@ -2,16 +2,20 @@ openapi: 3.0.4
 info:
   title: Интернет-магазин «Зоология» - OpenAPI 3.0
   description: >-
-    API администрирования интернет-магазина сети зоомагазинов «Зоология».
-    Администратор управляет сущностями, представленными на UML-диаграмме (см.репозиторий на GitHub): 
-    пользователями (покупатели и заводчики), товарами, избранным, заказами,
-    животными, пожертвованиями, услугами для животных и ветклиниками.
-  version: 1.0.12
+    API интернет-магазина сети зоомагазинов «Зоология».
+    Предоставляет операции для управления пользователями, товарами,
+    избранным, комментариями, заказами, пожертвованиями и записями
+    на услуги для животных и прием к ветеринару.
+    Информация о банках, фондах и ветклиниках предоставляется внешними системами.
+  version: 1.0.13
+
 externalDocs:
   description: Репозиторий на GitHub
   url: https://github.com/AlexeyPodkovyrov/zoo_market
+
 servers:
   - url: https://api.zoology.ru/v1
+
 tags:
   - name: user
     description: Пользователи
@@ -19,22 +23,25 @@ tags:
     description: Каталог товаров
   - name: favorite
     description: Избранное пользователей
+  - name: comment
+    description: Комментарии к товарам
   - name: order
-    description: Заказы
-  - name: animal
-    description: Животные
+    description: Заказы и доставка
   - name: donation
-    description: Приюты (фонды) и пожертвования
-  - name: service
-    description: Услуги для животных и записи на них
-  - name: clinic
-    description: Ветклиники и записи на приём
+    description: Пожертвования внешним фондам
+  - name: record
+    description: Записи на услуги и приём к ветеринару
+
 security:
   - petstore_auth:
       - write:zoology
       - read:zoology
   - api_key: []
+
 paths:
+
+  # Пользователи
+
   /user/login:
     post:
       tags:
@@ -71,6 +78,7 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Error'
+
   /user/logout:
     post:
       tags:
@@ -82,6 +90,7 @@ paths:
           description: Выход выполнен
         default:
           $ref: '#/components/responses/Error'
+
   /user:
     get:
       tags:
@@ -92,10 +101,7 @@ paths:
         - name: role
           in: query
           schema:
-            type: string
-            enum:
-              - buyer
-              - breeder
+            $ref: '#/components/schemas/UserRole'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -109,6 +115,7 @@ paths:
                   $ref: '#/components/schemas/User'
         default:
           $ref: '#/components/responses/Error'
+
     post:
       tags:
         - user
@@ -119,7 +126,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/User'
+              $ref: '#/components/schemas/UserRequest'
       responses:
         '201':
           description: Пользователь создан
@@ -129,8 +136,11 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Пользователь с таким телефоном или email уже существует
         default:
           $ref: '#/components/responses/Error'
+
   /user/{userId}:
     get:
       tags:
@@ -150,6 +160,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
     put:
       tags:
         - user
@@ -162,7 +173,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/User'
+              $ref: '#/components/schemas/UserRequest'
       responses:
         '200':
           description: Пользователь обновлён
@@ -174,8 +185,11 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: Телефон или email уже используются другим пользователем
         default:
           $ref: '#/components/responses/Error'
+
     delete:
       tags:
         - user
@@ -190,21 +204,25 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
+  # Товары
+
   /product:
     get:
       tags:
         - product
       summary: Просмотр каталога и поиск товаров.
-      description: Без параметров возвращает весь каталог. Параметр `q` включает поиск.
+      description: Без параметров возвращает весь каталог. Параметр q включает поиск.
       operationId: getProducts
       parameters:
         - name: q
           in: query
-          description: Поиск по названию
+          description: Поиск по названию товара
           schema:
             type: string
         - name: category
           in: query
+          description: Категория товара
           schema:
             type: string
         - $ref: '#/components/parameters/Page'
@@ -220,6 +238,7 @@ paths:
                   $ref: '#/components/schemas/Product'
         default:
           $ref: '#/components/responses/Error'
+
     post:
       tags:
         - product
@@ -230,7 +249,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Product'
+              $ref: '#/components/schemas/ProductRequest'
       responses:
         '201':
           description: Товар добавлен
@@ -242,6 +261,7 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Error'
+
   /product/{productId}:
     get:
       tags:
@@ -261,6 +281,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
     put:
       tags:
         - product
@@ -273,7 +294,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Product'
+              $ref: '#/components/schemas/ProductRequest'
       responses:
         '200':
           description: Товар обновлён
@@ -287,6 +308,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
     delete:
       tags:
         - product
@@ -301,6 +323,9 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
+  # Избранное
+
   /user/{userId}/favorite:
     get:
       tags:
@@ -311,7 +336,7 @@ paths:
         - $ref: '#/components/parameters/UserId'
       responses:
         '200':
-          description: Избранное
+          description: Избранные товары
           content:
             application/json:
               schema:
@@ -322,6 +347,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
   /user/{userId}/favorite/{productId}:
     put:
       tags:
@@ -338,6 +364,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
     delete:
       tags:
         - favorite
@@ -353,6 +380,78 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
+  # Комментарии
+
+  /product/{productId}/comment:
+    get:
+      tags:
+        - comment
+      summary: Список комментариев к товару.
+      operationId: getProductComments
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Список комментариев
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+
+    post:
+      tags:
+        - comment
+      summary: Добавить комментарий к товару.
+      operationId: createProductComment
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+      responses:
+        '201':
+          description: Комментарий добавлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /comment/{commentId}:
+    delete:
+      tags:
+        - comment
+      summary: Удалить комментарий.
+      operationId: deleteComment
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      responses:
+        '204':
+          description: Комментарий удалён
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+
+  # Заказы
+
   /order:
     get:
       tags:
@@ -382,6 +481,7 @@ paths:
                   $ref: '#/components/schemas/Order'
         default:
           $ref: '#/components/responses/Error'
+
     post:
       tags:
         - order
@@ -392,7 +492,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Order'
+              $ref: '#/components/schemas/OrderRequest'
       responses:
         '201':
           description: Заказ создан
@@ -402,8 +502,11 @@ paths:
                 $ref: '#/components/schemas/Order'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
   /order/{orderId}:
     get:
       tags:
@@ -423,6 +526,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
     put:
       tags:
         - order
@@ -435,7 +539,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Order'
+              $ref: '#/components/schemas/OrderRequest'
       responses:
         '200':
           description: Заказ обновлён
@@ -449,6 +553,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
     delete:
       tags:
         - order
@@ -463,338 +568,9 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
-  /animal:
-    get:
-      tags:
-        - animal
-      summary: Список животных.
-      operationId: getAnimals
-      parameters:
-        - name: species
-          in: query
-          schema:
-            type: string
-            enum:
-              - cat
-              - dog
-        - name: status
-          in: query
-          schema:
-            $ref: '#/components/schemas/AnimalStatus'
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
-      responses:
-        '200':
-          description: Список животных
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Animal'
-        default:
-          $ref: '#/components/responses/Error'
-    post:
-      tags:
-        - animal
-      summary: Добавить животное на продажу.
-      operationId: addAnimal
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Animal'
-      responses:
-        '201':
-          description: Животное добавлено
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Animal'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        default:
-          $ref: '#/components/responses/Error'
-  /animal/{animalId}:
-    get:
-      tags:
-        - animal
-      summary: Получить животное по ID.
-      operationId: getAnimalById
-      parameters:
-        - $ref: '#/components/parameters/AnimalId'
-      responses:
-        '200':
-          description: Карточка животного
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Animal'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    put:
-      tags:
-        - animal
-      summary: Изменить животное.
-      operationId: updateAnimal
-      parameters:
-        - $ref: '#/components/parameters/AnimalId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Animal'
-      responses:
-        '200':
-          description: Животное обновлено
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Animal'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    delete:
-      tags:
-        - animal
-      summary: Удалить животное.
-      operationId: deleteAnimal
-      parameters:
-        - $ref: '#/components/parameters/AnimalId'
-      responses:
-        '204':
-          description: Животное удалено
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-  /animal-purchase:
-    get:
-      tags:
-        - animal
-      summary: Список заявок на покупку животных.
-      operationId: getAnimalPurchases
-      parameters:
-        - name: animalId
-          in: query
-          schema:
-            type: integer
-            format: int64
-        - name: userId
-          in: query
-          schema:
-            type: integer
-            format: int64
-        - name: status
-          in: query
-          schema:
-            $ref: '#/components/schemas/PurchaseStatus'
-      responses:
-        '200':
-          description: Заявки
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AnimalPurchase'
-        default:
-          $ref: '#/components/responses/Error'
-    post:
-      tags:
-        - animal
-      summary: Создать заявку на покупку животного.
-      description: Животное, на которое создана заявка, получает статус `reserved`.
-      operationId: createAnimalPurchase
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AnimalPurchase'
-      responses:
-        '201':
-          description: Заявка создана
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AnimalPurchase'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: Животное уже забронировано или продано
-        default:
-          $ref: '#/components/responses/Error'
-  /animal-purchase/{purchaseId}:
-    get:
-      tags:
-        - animal
-      summary: Получить заявку на покупку по ID.
-      operationId: getAnimalPurchaseById
-      parameters:
-        - $ref: '#/components/parameters/PurchaseId'
-      responses:
-        '200':
-          description: Заявка
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AnimalPurchase'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    put:
-      tags:
-        - animal
-      summary: Изменить заявку.
-      description: |-
-        При подтверждении (`approved`) животное получает статус `sold`,
-        при отклонении (`rejected`) снова становится `available`.
-      operationId: updateAnimalPurchase
-      parameters:
-        - $ref: '#/components/parameters/PurchaseId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AnimalPurchase'
-      responses:
-        '200':
-          description: Заявка обновлена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AnimalPurchase'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    delete:
-      tags:
-        - animal
-      summary: Отменить заявку на покупку.
-      description: Животное снова получает статус `available`.
-      operationId: deleteAnimalPurchase
-      parameters:
-        - $ref: '#/components/parameters/PurchaseId'
-      responses:
-        '204':
-          description: Заявка отменена
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-  /fund:
-    get:
-      tags:
-        - donation
-      summary: Список приютов (фондов).
-      operationId: getFunds
-      responses:
-        '200':
-          description: Фонды
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Fund'
-        default:
-          $ref: '#/components/responses/Error'
-    post:
-      tags:
-        - donation
-      summary: Добавить приют (фонд).
-      operationId: addFund
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Fund'
-      responses:
-        '201':
-          description: Фонд добавлен
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Fund'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        default:
-          $ref: '#/components/responses/Error'
-  /fund/{fundId}:
-    get:
-      tags:
-        - donation
-      summary: Получить фонд по ID.
-      operationId: getFundById
-      parameters:
-        - $ref: '#/components/parameters/FundId'
-      responses:
-        '200':
-          description: Фонд
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Fund'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    put:
-      tags:
-        - donation
-      summary: Изменить фонд.
-      operationId: updateFund
-      parameters:
-        - $ref: '#/components/parameters/FundId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Fund'
-      responses:
-        '200':
-          description: Фонд обновлён
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Fund'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    delete:
-      tags:
-        - donation
-      summary: Удалить фонд.
-      operationId: deleteFund
-      parameters:
-        - $ref: '#/components/parameters/FundId'
-      responses:
-        '204':
-          description: Фонд удалён
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
+
+  # Пожертвования
+
   /donation:
     get:
       tags:
@@ -802,8 +578,9 @@ paths:
       summary: Список пожертвований.
       operationId: getDonations
       parameters:
-        - name: fundId
+        - name: userId
           in: query
+          description: Фильтр по пользователю
           schema:
             type: integer
             format: int64
@@ -811,7 +588,7 @@ paths:
         - $ref: '#/components/parameters/Limit'
       responses:
         '200':
-          description: Пожертвования
+          description: Список пожертвований
           content:
             application/json:
               schema:
@@ -820,11 +597,15 @@ paths:
                   $ref: '#/components/schemas/Donation'
         default:
           $ref: '#/components/responses/Error'
+
     post:
       tags:
         - donation
       summary: Создать пожертвование.
-      description: Создание пожертвования для выбранного фонда.
+      description: >-
+        Создание пожертвования для фонда во внешней системе.
+        Пользователь определяется по данным авторизации.
+        Название фонда сохраняется в локальной базе данных.
       operationId: createDonation
       requestBody:
         required: true
@@ -841,10 +622,11 @@ paths:
                 $ref: '#/components/schemas/Donation'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
+        '502':
+          description: Ошибка взаимодействия с внешней системой фонда
         default:
           $ref: '#/components/responses/Error'
+
   /donation/{donationId}:
     get:
       tags:
@@ -864,467 +646,142 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
-    put:
-      tags:
-        - donation
-      summary: Изменить пожертвование.
-      operationId: updateDonation
-      parameters:
-        - $ref: '#/components/parameters/DonationId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Donation'
-      responses:
-        '200':
-          description: Пожертвование обновлено
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Donation'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    delete:
-      tags:
-        - donation
-      summary: Удалить пожертвование.
-      operationId: deleteDonation
-      parameters:
-        - $ref: '#/components/parameters/DonationId'
-      responses:
-        '204':
-          description: Пожертвование удалено
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-  /service:
+
+  # Записи на услуги и приём к ветеринару
+
+  /record:
     get:
       tags:
-        - service
-      summary: Список услуг для животных.
-      operationId: getServices
-      responses:
-        '200':
-          description: Услуги
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Service'
-        default:
-          $ref: '#/components/responses/Error'
-    post:
-      tags:
-        - service
-      summary: Добавить услугу.
-      operationId: addService
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Service'
-      responses:
-        '201':
-          description: Услуга добавлена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Service'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        default:
-          $ref: '#/components/responses/Error'
-  /service/{serviceId}:
-    get:
-      tags:
-        - service
-      summary: Получить услугу по ID.
-      operationId: getServiceById
+        - record
+      summary: Список записей на услуги и приём к ветеринару.
+      operationId: getRecords
       parameters:
-        - $ref: '#/components/parameters/ServiceId'
-      responses:
-        '200':
-          description: Услуга
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Service'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    put:
-      tags:
-        - service
-      summary: Изменить услугу.
-      operationId: updateService
-      parameters:
-        - $ref: '#/components/parameters/ServiceId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Service'
-      responses:
-        '200':
-          description: Услуга обновлена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Service'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    delete:
-      tags:
-        - service
-      summary: Удалить услугу.
-      operationId: deleteService
-      parameters:
-        - $ref: '#/components/parameters/ServiceId'
-      responses:
-        '204':
-          description: Услуга удалена
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-  /service-appointment:
-    get:
-      tags:
-        - service
-      summary: Список записей на услуги.
-      operationId: getServiceAppointments
-      parameters:
-        - name: serviceId
+        - name: userId
           in: query
+          description: Фильтр по пользователю
           schema:
             type: integer
             format: int64
+        - name: recordType
+          in: query
+          description: Тип записи
+          schema:
+            $ref: '#/components/schemas/RecordType'
         - name: status
           in: query
           schema:
-            $ref: '#/components/schemas/AppointmentStatus'
+            $ref: '#/components/schemas/RecordStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
-          description: Записи
+          description: Список записей
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Appointment'
+                  $ref: '#/components/schemas/Record'
         default:
           $ref: '#/components/responses/Error'
+
     post:
       tags:
-        - service
-      summary: Создать запись на услугу и передать специалисту.
-      operationId: createServiceAppointment
+        - record
+      summary: Создать запись на услугу или приём к ветеринару.
+      description: >-
+        Для записи с типом vet выполняется взаимодействие
+        с внешней медицинской информационной системой ветклиники.
+      operationId: createRecord
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Appointment'
+              $ref: '#/components/schemas/RecordRequest'
       responses:
         '201':
           description: Запись создана
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Appointment'
+                $ref: '#/components/schemas/Record'
         '400':
           $ref: '#/components/responses/BadRequest'
         '502':
-          description: Ошибка взаимодействия со специалистом
+          description: Ошибка взаимодействия с внешней системой
         default:
           $ref: '#/components/responses/Error'
-  /service-appointment/{appointmentId}:
+
+  /record/{recordId}:
     get:
       tags:
-        - service
-      summary: Получить запись на услугу по ID.
-      operationId: getServiceAppointmentById
+        - record
+      summary: Получить запись по ID.
+      operationId: getRecordById
       parameters:
-        - $ref: '#/components/parameters/AppointmentId'
+        - $ref: '#/components/parameters/RecordId'
       responses:
         '200':
           description: Запись
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Appointment'
+                $ref: '#/components/schemas/Record'
         '404':
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Error'
+
     put:
       tags:
-        - service
+        - record
       summary: Изменить запись.
-      operationId: updateServiceAppointment
+      operationId: updateRecord
       parameters:
-        - $ref: '#/components/parameters/AppointmentId'
+        - $ref: '#/components/parameters/RecordId'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Appointment'
+              $ref: '#/components/schemas/RecordRequest'
       responses:
         '200':
           description: Запись обновлена
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Appointment'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    delete:
-      tags:
-        - service
-      summary: Удалить запись.
-      operationId: deleteServiceAppointment
-      parameters:
-        - $ref: '#/components/parameters/AppointmentId'
-      responses:
-        '204':
-          description: Запись удалена
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-  /clinic:
-    get:
-      tags:
-        - clinic
-      summary: Список ветклиник.
-      operationId: getClinics
-      responses:
-        '200':
-          description: Клиники
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Clinic'
-        default:
-          $ref: '#/components/responses/Error'
-    post:
-      tags:
-        - clinic
-      summary: Добавить ветклинику.
-      operationId: addClinic
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Clinic'
-      responses:
-        '201':
-          description: Клиника добавлена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Clinic'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        default:
-          $ref: '#/components/responses/Error'
-  /clinic/{clinicId}:
-    get:
-      tags:
-        - clinic
-      summary: Получить клинику по ID.
-      operationId: getClinicById
-      parameters:
-        - $ref: '#/components/parameters/ClinicId'
-      responses:
-        '200':
-          description: Клиника
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Clinic'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    put:
-      tags:
-        - clinic
-      summary: Изменить клинику.
-      operationId: updateClinic
-      parameters:
-        - $ref: '#/components/parameters/ClinicId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Clinic'
-      responses:
-        '200':
-          description: Клиника обновлена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Clinic'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    delete:
-      tags:
-        - clinic
-      summary: Удалить клинику.
-      operationId: deleteClinic
-      parameters:
-        - $ref: '#/components/parameters/ClinicId'
-      responses:
-        '204':
-          description: Клиника удалена
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-  /clinic-appointment:
-    get:
-      tags:
-        - clinic
-      summary: Список записей в ветклиники.
-      operationId: getClinicAppointments
-      parameters:
-        - name: clinicId
-          in: query
-          schema:
-            type: integer
-            format: int64
-        - name: status
-          in: query
-          schema:
-            $ref: '#/components/schemas/AppointmentStatus'
-      responses:
-        '200':
-          description: Записи
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Appointment'
-        default:
-          $ref: '#/components/responses/Error'
-    post:
-      tags:
-        - clinic
-      summary: Создать запись на приём и передать в МИС ветклиники.
-      operationId: createClinicAppointment
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Appointment'
-      responses:
-        '201':
-          description: Запись создана
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Appointment'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '502':
-          description: Ошибка взаимодействия с МИС ветклиники
-        default:
-          $ref: '#/components/responses/Error'
-  /clinic-appointment/{appointmentId}:
-    get:
-      tags:
-        - clinic
-      summary: Получить запись в ветклинику.
-      operationId: getClinicAppointmentById
-      parameters:
-        - $ref: '#/components/parameters/AppointmentId'
-      responses:
-        '200':
-          description: Запись
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Appointment'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Error'
-    put:
-      tags:
-        - clinic
-      summary: Изменить запись.
-      operationId: updateClinicAppointment
-      parameters:
-        - $ref: '#/components/parameters/AppointmentId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Appointment'
-      responses:
-        '200':
-          description: Запись обновлена
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Appointment'
+                $ref: '#/components/schemas/Record'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '502':
-          description: Ошибка взаимодействия с МИС ветклиники
+          description: Ошибка взаимодействия с внешней системой
         default:
           $ref: '#/components/responses/Error'
+
     delete:
       tags:
-        - clinic
+        - record
       summary: Отменить запись.
-      operationId: deleteClinicAppointment
+      description: Запись сохраняется в базе данных со статусом cancelled.
+      operationId: deleteRecord
       parameters:
-        - $ref: '#/components/parameters/AppointmentId'
+        - $ref: '#/components/parameters/RecordId'
       responses:
         '204':
           description: Запись отменена
         '404':
           $ref: '#/components/responses/NotFound'
         '502':
-          description: Ошибка взаимодействия с МИС ветклиники
+          description: Ошибка взаимодействия с внешней системой
         default:
           $ref: '#/components/responses/Error'
+
 components:
+
   securitySchemes:
     petstore_auth:
       type: oauth2
@@ -1334,23 +791,33 @@ components:
           scopes:
             read:zoology: Чтение данных интернет-магазина
             write:zoology: Изменение данных интернет-магазина
+
     api_key:
       type: apiKey
       name: api_key
       in: header
+
   parameters:
+
     Page:
       name: page
       in: query
+      description: Номер страницы
       schema:
         type: integer
+        minimum: 1
         default: 1
+
     Limit:
       name: limit
       in: query
+      description: Количество элементов на странице
       schema:
         type: integer
+        minimum: 1
+        maximum: 100
         default: 20
+
     UserId:
       name: userId
       in: path
@@ -1358,6 +825,7 @@ components:
       schema:
         type: integer
         format: int64
+
     ProductId:
       name: productId
       in: path
@@ -1365,6 +833,7 @@ components:
       schema:
         type: integer
         format: int64
+
     OrderId:
       name: orderId
       in: path
@@ -1372,27 +841,7 @@ components:
       schema:
         type: integer
         format: int64
-    AnimalId:
-      name: animalId
-      in: path
-      required: true
-      schema:
-        type: integer
-        format: int64
-    FundId:
-      name: fundId
-      in: path
-      required: true
-      schema:
-        type: integer
-        format: int64
-    PurchaseId:
-      name: purchaseId
-      in: path
-      required: true
-      schema:
-        type: integer
-        format: int64
+
     DonationId:
       name: donationId
       in: path
@@ -1400,47 +849,50 @@ components:
       schema:
         type: integer
         format: int64
-    ServiceId:
-      name: serviceId
+
+    RecordId:
+      name: recordId
       in: path
       required: true
       schema:
         type: integer
         format: int64
-    ClinicId:
-      name: clinicId
+
+    CommentId:
+      name: commentId
       in: path
       required: true
       schema:
         type: integer
         format: int64
-    AppointmentId:
-      name: appointmentId
-      in: path
-      required: true
-      schema:
-        type: integer
-        format: int64
+
   responses:
+
     BadRequest:
       description: Некорректные данные
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+
     NotFound:
-      description: Не найдено
+      description: Ресурс не найден
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+
     Error:
       description: Непредвиденная ошибка (в том числе 401 и 403)
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+
   schemas:
+
+    # Общая ошибка
+
     Error:
       type: object
       required:
@@ -1451,48 +903,88 @@ components:
           type: string
         message:
           type: string
+
+    # Пользователи
+
+    UserRole:
+      type: string
+      description: Роль пользователя
+      enum:
+        - buyer
+        - breeder
+
     User:
       type: object
-      required:
-        - phone
-        - role
       properties:
         id:
           type: integer
           format: int64
           readOnly: true
-          example: 10
-        phone:
-          type: string
-          pattern: ^\+7\d{10}$
-          example: '+79141234567'
         firstName:
           type: string
           example: Иван
         lastName:
           type: string
           example: Петров
+        middleName:
+          type: string
+          example: Сергеевич
+        birthDate:
+          type: string
+          format: date
+        phone:
+          type: string
+          pattern: ^\+7\d{10}$
+          example: '+79141234567'
+        email:
+          type: string
+          format: email
+          example: ivan@example.com
+        role:
+          $ref: '#/components/schemas/UserRole'
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    UserRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - phone
+        - email
+        - role
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        middleName:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        phone:
+          type: string
+          pattern: ^\+7\d{10}$
+          example: '+79141234567'
         email:
           type: string
           format: email
         role:
-          type: string
-          description: Покупатель или заводчик
-          enum:
-            - buyer
-            - breeder
+          $ref: '#/components/schemas/UserRole'
+
+    # Товары
+
     Product:
       type: object
-      required:
-        - name
-        - price
       properties:
         id:
           type: integer
           format: int64
           readOnly: true
-          example: 1
-        name:
+        title:
           type: string
           example: Корм для кошек
         description:
@@ -1502,30 +994,41 @@ components:
           example: Корма
         price:
           type: number
+          format: float
           example: 1500
-        quantity:
+        stockQuantity:
           type: integer
-          description: Остаток на складе
+          minimum: 0
           example: 20
-    OrderStatus:
-      type: string
-      description: |-
-        - `created` — создан, ожидает онлайн-оплаты;
-        - `paid` — оплачен через банк;
-        - `completed` — получен покупателем (самовывозом или доставкой);
-        - `cancelled` — отменён.
-      enum:
-        - created
-        - paid
-        - completed
-        - cancelled
-    Order:
+
+    ProductRequest:
       type: object
       required:
-        - userId
-        - items
-        - deliveryType
-        - address
+        - title
+        - price
+      properties:
+        title:
+          type: string
+          example: Корм для кошек
+        description:
+          type: string
+        category:
+          type: string
+          example: Корма
+        price:
+          type: number
+          format: float
+          minimum: 0
+          example: 1500
+        stockQuantity:
+          type: integer
+          minimum: 0
+          default: 0
+
+    # Комментарии
+
+    Comment:
+      type: object
       properties:
         id:
           type: integer
@@ -1534,8 +1037,112 @@ components:
         userId:
           type: integer
           format: int64
+          readOnly: true
+        productId:
+          type: integer
+          format: int64
+          readOnly: true
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    CommentRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          example: Отличный товар, рекомендую!
+
+    # Заказы и доставка
+
+    OrderStatus:
+      type: string
+      description: Статус заказа
+      enum:
+        - created
+        - paid
+        - completed
+
+    DeliveryType:
+      type: string
+      description: Способ получения заказа
+      enum:
+        - pickup
+        - delivery
+
+    DeliveryStatus:
+      type: string
+      description: Статус доставки
+      enum:
+        - created
+        - in_transit
+        - delivered
+
+    OrderItem:
+      type: object
+      required:
+        - productId
+        - quantity
+      properties:
+        productId:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          minimum: 1
+        price:
+          type: number
+          format: float
+          readOnly: true
+          description: Цена товара на момент оформления заказа
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        publicId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Внешний идентификатор заказа для курьерской службы
+        userId:
+          type: integer
+          format: int64
+          readOnly: true
         items:
           type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        totalPrice:
+          type: number
+          format: float
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        delivery:
+          $ref: '#/components/schemas/Delivery'
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    OrderRequest:
+      type: object
+      required:
+        - items
+        - delivery
+      properties:
+        items:
+          type: array
+          minItems: 1
           items:
             type: object
             required:
@@ -1548,115 +1155,43 @@ components:
               quantity:
                 type: integer
                 minimum: 1
+        delivery:
+          $ref: '#/components/schemas/DeliveryRequest'
+
+    Delivery:
+      type: object
+      properties:
         deliveryType:
-          type: string
-          description: Самовывоз или доставка курьерской службой
-          enum:
-            - pickup
-            - delivery
+          $ref: '#/components/schemas/DeliveryType'
         address:
           type: string
-          description: Адрес магазина (pickup) или адрес доставки (delivery)
-          example: г. Хабаровск, ул. Лесная, д. 10, кв. 5
+          description: Адрес магазина или адрес доставки
+          example: г. Хабаровск, ул. Лесная, д. 10
         trackingNumber:
           type: string
           readOnly: true
-          description: Номер отправления курьерской службы (только для delivery)
-        totalPrice:
-          type: number
-          readOnly: true
+          description: Номер отправления курьерской службы
         status:
-          $ref: '#/components/schemas/OrderStatus'
-        createdAt:
+          $ref: '#/components/schemas/DeliveryStatus'
+        updatedAt:
           type: string
           format: date-time
           readOnly: true
-    AnimalStatus:
-      type: string
-      enum:
-        - available
-        - reserved
-        - sold
-    Animal:
+
+    DeliveryRequest:
       type: object
       required:
-        - species
-        - breed
-        - price
+        - deliveryType
+        - address
       properties:
-        id:
-          type: integer
-          format: int64
-          readOnly: true
-        breederId:
-          type: integer
-          format: int64
-          description: Заводчик, разместивший животное
-        name:
+        deliveryType:
+          $ref: '#/components/schemas/DeliveryType'
+        address:
           type: string
-          example: Барсик
-        species:
-          type: string
-          enum:
-            - cat
-            - dog
-        breed:
-          type: string
-          example: Британская
-        age:
-          type: integer
-          description: Возраст в месяцах
-        price:
-          type: number
-        description:
-          type: string
-        status:
-          $ref: '#/components/schemas/AnimalStatus'
-    PurchaseStatus:
-      type: string
-      enum:
-        - pending
-        - approved
-        - rejected
-    AnimalPurchase:
-      type: object
-      required:
-        - animalId
-        - userId
-      properties:
-        id:
-          type: integer
-          format: int64
-          readOnly: true
-        animalId:
-          type: integer
-          format: int64
-        userId:
-          type: integer
-          format: int64
-          description: Покупатель
-        status:
-          $ref: '#/components/schemas/PurchaseStatus'
-        createdAt:
-          type: string
-          format: date-time
-          readOnly: true
-    Fund:
-      type: object
-      required:
-        - name
-      properties:
-        id:
-          type: integer
-          format: int64
-          readOnly: true
-        name:
-          type: string
-          example: Приют «Верный друг»
-        city:
-          type: string
-        description:
-          type: string
+          description: Адрес магазина при самовывозе или адрес доставки
+
+    # Пожертвования
+
     Donation:
       type: object
       properties:
@@ -1664,93 +1199,68 @@ components:
           type: integer
           format: int64
           readOnly: true
-        fundId:
-          type: integer
-          format: int64
-          readOnly: true
         userId:
           type: integer
           format: int64
           readOnly: true
-        amount:
-          type: number
-          readOnly: true
-        status:
+        fundTitle:
           type: string
-          enum:
-            - pending
-            - completed
-            - failed
-    DonationRequest:
-      type: object
-      required:
-        - fundId
-        - userId
-        - amount
-      properties:
-        fundId:
-          type: integer
-          format: int64
-          description: ID фонда, которому направляется пожертвование
-          example: 1
-        userId:
-          type: integer
-          format: int64
-          description: ID пользователя, который делает пожертвование
-          example: 10
+          description: Название внешнего фонда
+          example: Приют «Верный друг»
         amount:
           type: number
           format: float
           minimum: 1
-          description: Сумма пожертвования
-          example: 500
-    Service:
+        donatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    DonationRequest:
       type: object
       required:
-        - name
-        - price
+        - fundTitle
+        - amount
       properties:
-        id:
-          type: integer
-          format: int64
-          readOnly: true
-        name:
+        fundTitle:
           type: string
-          example: Стрижка животных
-        description:
-          type: string
-        price:
+          description: Название фонда во внешней системе
+          example: Приют «Верный друг»
+        amount:
           type: number
-        specialist:
-          type: string
-          description: Специалист, выполняющий услугу
-    Clinic:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-          readOnly: true
-        name:
-          type: string
-        address:
-          type: string
-        phone:
-          type: string
-    AppointmentStatus:
+          format: float
+          minimum: 1
+          example: 500
+
+    # Записи на услуги и приём к ветеринару
+
+    RecordType:
       type: string
+      description: Тип услуги или записи
       enum:
-        - pending
-        - confirmed
+        - grooming
+        - boarding
+        - walking
+        - vet
+
+    AnimalType:
+      type: string
+      description: Вид животного
+      enum:
+        - cat
+        - dog
+
+    RecordStatus:
+      type: string
+      description: Статус записи
+      enum:
+        - created
+        - paid
+        - completed
         - cancelled
-    Appointment:
+
+    Record:
       type: object
-      description: >-
-        Запись на услугу (указывается serviceId) или на приём в ветклинику
-        (указывается clinicId)
-      required:
-        - userId
-        - startsAt
       properties:
         id:
           type: integer
@@ -1759,16 +1269,48 @@ components:
         userId:
           type: integer
           format: int64
-        serviceId:
-          type: integer
-          format: int64
-        clinicId:
-          type: integer
-          format: int64
-        animalName:
+          readOnly: true
+        recordType:
+          $ref: '#/components/schemas/RecordType'
+        title:
           type: string
+          description: Название услуги или ветклиники
+          example: Стрижка животных
+        animalType:
+          $ref: '#/components/schemas/AnimalType'
+        price:
+          type: number
+          format: float
+          nullable: true
         startsAt:
           type: string
           format: date-time
         status:
-          $ref: '#/components/schemas/AppointmentStatus'
+          $ref: '#/components/schemas/RecordStatus'
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    RecordRequest:
+      type: object
+      required:
+        - recordType
+        - title
+        - animalType
+        - startsAt
+      properties:
+        recordType:
+          $ref: '#/components/schemas/RecordType'
+        title:
+          type: string
+          description: Название услуги или ветклиники
+        animalType:
+          $ref: '#/components/schemas/AnimalType'
+        price:
+          type: number
+          format: float
+          nullable: true
+        startsAt:
+          type: string
+          format: date-time
