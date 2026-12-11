@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:storm="http://storm.bpmn2.ru/ns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_0ddkqgr" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="3.0.0-dev">
+  <bpmn:process id="Process_17fga7t" name="">
+    <bpmn:startEvent id="Start" name="Заводчик отправил объявление на публикацию" storm:LabelWidth="155" storm:LabelHeight="48">
+      <bpmn:outgoing>F1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_Receive" name="Принять объявление, статус «На проверке»">
+      <bpmn:incoming>F1</bpmn:incoming>
+      <bpmn:incoming>F26</bpmn:incoming>
+      <bpmn:outgoing>F2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Description" name="Проверить описания (орфография, мат)">
+      <bpmn:documentation>Автоматическая проверка орфографии и поиск нецензурной лексики. Мат — критичное нарушение, орфографические ошибки — спорное место.</bpmn:documentation>
+      <bpmn:incoming>Fa2</bpmn:incoming>
+      <bpmn:outgoing>Fb2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Photo" name="Проверить фото">
+      <bpmn:documentation>Есть фото нужного количества и качества, нет дублей из чужих объявлений, на фото действительно животное.</bpmn:documentation>
+      <bpmn:incoming>Fa3</bpmn:incoming>
+      <bpmn:outgoing>Fb3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Species" name="Проверить вида животного">
+      <bpmn:documentation>Допускаются только кошки и собаки. Вид в объявлении должен совпадать с видом на фото. Другой вид — критичное нарушение.</bpmn:documentation>
+      <bpmn:incoming>Fa4</bpmn:incoming>
+      <bpmn:outgoing>Fb4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Gw_Join" name="Проверки проведены">
+      <bpmn:incoming>Fb1</bpmn:incoming>
+      <bpmn:incoming>Fb2</bpmn:incoming>
+      <bpmn:incoming>Fb3</bpmn:incoming>
+      <bpmn:incoming>Fb4</bpmn:incoming>
+      <bpmn:incoming>Fb6</bpmn:incoming>
+      <bpmn:incoming>Fb5</bpmn:incoming>
+      <bpmn:outgoing>F15</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:scriptTask id="Task_Aggregate" name="Свести результаты автоматических проверок">
+      <bpmn:documentation>Критичные нарушения: мат, вид животного не кошка и не собака, высокий риск мошенничества, цена не больше нуля. Спорные места: нет паспорта в МИС, орфографические ошибки, подозрительная цена, слабые фото. Если нарушений нет — проверки пройдены.</bpmn:documentation>
+      <bpmn:incoming>F15</bpmn:incoming>
+      <bpmn:outgoing>F16</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_16xef26">
+        <bpmn:targetRef>DataObjectReference_0o8p870</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="Gw_Result" name="Результат проверок?" default="F19" storm:LabelWidth="73" storm:LabelHeight="24">
+      <bpmn:incoming>F16</bpmn:incoming>
+      <bpmn:outgoing>F19</bpmn:outgoing>
+      <bpmn:outgoing>F18</bpmn:outgoing>
+      <bpmn:outgoing>F17</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_Reject" name="Отклонить объявление и сообщить причины">
+      <bpmn:incoming>F18</bpmn:incoming>
+      <bpmn:incoming>F24</bpmn:incoming>
+      <bpmn:outgoing>F21</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Task_Fix" name="Исправить объявление по замечаниям">
+      <bpmn:documentation>Заводчик исправляет объявление по замечаниям модератора. На исправление даётся 7 дней.</bpmn:documentation>
+      <bpmn:incoming>F25</bpmn:incoming>
+      <bpmn:outgoing>F26</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_Expired" name="Объявление отклонено:&#10; срок исправления истек" storm:LabelWidth="153" storm:LabelHeight="36">
+      <bpmn:incoming>F27</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="End_Rejected" name="Объявление отклонено">
+      <bpmn:incoming>F21</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_Publish" name="Опубликовать объявление и уведомить заводчика">
+      <bpmn:incoming>F17</bpmn:incoming>
+      <bpmn:incoming>F23</bpmn:incoming>
+      <bpmn:outgoing>F20</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Published" name="Объявление опубликовано">
+      <bpmn:incoming>F20</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Gw_Decision" name="Решение модератора" default="F25" storm:LabelWidth="67" storm:LabelHeight="24">
+      <bpmn:incoming>F22</bpmn:incoming>
+      <bpmn:outgoing>F24</bpmn:outgoing>
+      <bpmn:outgoing>F25</bpmn:outgoing>
+      <bpmn:outgoing>F23</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:boundaryEvent id="Timer" name="7 дней" attachedToRef="Task_Fix">
+      <bpmn:outgoing>F27</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_1">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start" targetRef="Task_Receive" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Task_Receive" targetRef="Gw_Fork" />
+    <bpmn:sequenceFlow id="Fa6" sourceRef="Gw_Fork" targetRef="Task_Fraud" />
+    <bpmn:sequenceFlow id="Fa5" sourceRef="Gw_Fork" targetRef="Task_Passport" />
+    <bpmn:sequenceFlow id="Fa4" sourceRef="Gw_Fork" targetRef="Task_Species" />
+    <bpmn:sequenceFlow id="Fa3" sourceRef="Gw_Fork" targetRef="Task_Photo" />
+    <bpmn:sequenceFlow id="Fa2" sourceRef="Gw_Fork" targetRef="Task_Description" />
+    <bpmn:sequenceFlow id="Fa1" sourceRef="Gw_Fork" targetRef="Task_Price" />
+    <bpmn:sequenceFlow id="Fb1" sourceRef="Task_Price" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="Fb2" sourceRef="Task_Description" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="Fb3" sourceRef="Task_Photo" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="Fb4" sourceRef="Task_Species" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="Fb6" sourceRef="Task_Fraud" targetRef="Gw_Join" />
+    <bpmn:sequenceFlow id="F15" sourceRef="Gw_Join" targetRef="Task_Aggregate" />
+    <bpmn:sequenceFlow id="F16" sourceRef="Task_Aggregate" targetRef="Gw_Result" />
+    <bpmn:sequenceFlow id="F19" name="Есть спорные места" sourceRef="Gw_Result" targetRef="Task_Moderation" storm:LabelWidth="68" storm:LabelHeight="24" />
+    <bpmn:sequenceFlow id="F18" name="Критичные нарушения" sourceRef="Gw_Result" targetRef="Task_Reject" />
+    <bpmn:sequenceFlow id="F17" name="Все проверки пройдены" sourceRef="Gw_Result" targetRef="Task_Publish" />
+    <bpmn:sequenceFlow id="F24" name="Отклонить" sourceRef="Gw_Decision" targetRef="Task_Reject" storm:LabelWidth="53" storm:LabelHeight="12" />
+    <bpmn:sequenceFlow id="F21" sourceRef="Task_Reject" targetRef="End_Rejected" />
+    <bpmn:sequenceFlow id="F25" name="Вернуть на доработку" sourceRef="Gw_Decision" targetRef="Task_Fix" storm:LabelWidth="135" storm:LabelHeight="24" />
+    <bpmn:sequenceFlow id="F27" sourceRef="Timer" targetRef="End_Expired" />
+    <bpmn:sequenceFlow id="F23" name="Одобрить" sourceRef="Gw_Decision" targetRef="Task_Publish" />
+    <bpmn:sequenceFlow id="F20" sourceRef="Task_Publish" targetRef="End_Published" />
+    <bpmn:sequenceFlow id="F22" sourceRef="Task_Moderation" targetRef="Gw_Decision" />
+    <bpmn:userTask id="Task_Moderation" name="Проверить объявление вручную">
+      <bpmn:documentation>Модератор смотрит спорные места из итогового отчёта проверок и принимает решение.</bpmn:documentation>
+      <bpmn:incoming>F19</bpmn:incoming>
+      <bpmn:outgoing>F22</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Fb5" sourceRef="Task_Passport" targetRef="Gw_Join" />
+    <bpmn:serviceTask id="Task_Price" name="Проверить цены">
+      <bpmn:documentation>Цена больше нуля и входит в разумный диапазон для породы. Подозрительно низкая цена — признак мошенничества и повод для ручной проверки.</bpmn:documentation>
+      <bpmn:incoming>Fa1</bpmn:incoming>
+      <bpmn:outgoing>Fb1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Fraud" name="Проверить на мошенничество">
+      <bpmn:documentation>Репутация и возраст аккаунта заводчика, жалобы, дубли объявлений и телефонов, шаблонные тексты, просьбы об оплате вне площадки. Высокий риск — критичное нарушение.</bpmn:documentation>
+      <bpmn:incoming>Fa6</bpmn:incoming>
+      <bpmn:outgoing>Fb6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:dataStoreReference id="DataStoreReference_0h0kpf1" name="МИС ветклиники" />
+    <bpmn:dataObjectReference id="DataObjectReference_0o8p870" name="Сводка результатов" dataObjectRef="DataObject_10585v8" />
+    <bpmn:dataObject id="DataObject_10585v8" />
+    <bpmn:serviceTask id="Task_Passport" name="Проверить ветпаспорта (запрос в МИС ветклиники)">
+      <bpmn:documentation>Запрос в МИС ветклиники: паспорт найден, вакцинация соответствует возрасту, данные совпадают с карточкой животного. Нет паспорта — спорное место.</bpmn:documentation>
+      <bpmn:incoming>Fa5</bpmn:incoming>
+      <bpmn:outgoing>Fb5</bpmn:outgoing>
+      <bpmn:property id="Property_0h186ie" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInputAssociation_1kqtcbg">
+        <bpmn:sourceRef>DataStoreReference_0h0kpf1</bpmn:sourceRef>
+        <bpmn:targetRef>Property_0h186ie</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_16d0jzo">
+        <bpmn:targetRef>DataStoreReference_0h0kpf1</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="F26" name="Исправлено, повторная отправка и проверка" sourceRef="Task_Fix" targetRef="Task_Receive" storm:LabelWidth="236" storm:LabelHeight="36" />
+    <bpmn:parallelGateway id="Gw_Fork" name="Автоматические проверки">
+      <bpmn:incoming>F2</bpmn:incoming>
+      <bpmn:outgoing>Fa1</bpmn:outgoing>
+      <bpmn:outgoing>Fa2</bpmn:outgoing>
+      <bpmn:outgoing>Fa3</bpmn:outgoing>
+      <bpmn:outgoing>Fa4</bpmn:outgoing>
+      <bpmn:outgoing>Fa5</bpmn:outgoing>
+      <bpmn:outgoing>Fa6</bpmn:outgoing>
+    </bpmn:parallelGateway>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_17fga7t">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="2" y="377" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="-57" y="326" width="155" height="48" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Receive_di" bpmnElement="Task_Receive">
+        <dc:Bounds x="130" y="360" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Join_di" bpmnElement="Gw_Join">
+        <dc:Bounds x="645" y="370" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="642" y="338" width="55" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Aggregate_di" bpmnElement="Task_Aggregate">
+        <dc:Bounds x="720" y="360" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Result_di" bpmnElement="Gw_Result" isMarkerVisible="true">
+        <dc:Bounds x="895" y="370" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="854" y="338" width="73" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Reject_di" bpmnElement="Task_Reject">
+        <dc:Bounds x="1040" y="175" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Fix_di" bpmnElement="Task_Fix">
+        <dc:Bounds x="1040" y="-55" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Expired_di" bpmnElement="End_Expired">
+        <dc:Bounds x="1142" y="55" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1083" y="92" width="153" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Rejected_di" bpmnElement="End_Rejected">
+        <dc:Bounds x="1242" y="192" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1229" y="158" width="61" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Publish_di" bpmnElement="Task_Publish">
+        <dc:Bounds x="1040" y="360" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Published_di" bpmnElement="End_Published">
+        <dc:Bounds x="1242" y="377" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1225" y="338" width="70" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Decision_di" bpmnElement="Gw_Decision" isMarkerVisible="true">
+        <dc:Bounds x="1235" y="635" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1187" y="608" width="67" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Moderation_di" bpmnElement="Task_Moderation">
+        <dc:Bounds x="1040" y="625" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Fork_di" bpmnElement="Gw_Fork">
+        <dc:Bounds x="315" y="370" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="299" y="338" width="81" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_09mvrqb_di" bpmnElement="Task_Price">
+        <dc:Bounds x="440" y="55" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Description_di" bpmnElement="Task_Description">
+        <dc:Bounds x="440" y="165" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Photo_di" bpmnElement="Task_Photo">
+        <dc:Bounds x="440" y="275" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Species_di" bpmnElement="Task_Species">
+        <dc:Bounds x="440" y="385" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0fb1oz1_di" bpmnElement="Task_Fraud">
+        <dc:Bounds x="440" y="495" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Passport_di" bpmnElement="Task_Passport">
+        <dc:Bounds x="440" y="609" width="140" height="85" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectReference_0o8p870_di" bpmnElement="DataObjectReference_0o8p870">
+        <dc:Bounds x="772" y="245" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="759" y="208" width="61" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStoreReference_0h0kpf1_di" bpmnElement="DataStoreReference_0h0kpf1">
+        <dc:Bounds x="485" y="745" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="468" y="802" width="84" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_di" bpmnElement="Timer">
+        <dc:Bounds x="1142" y="-3" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1193" y="18" width="33" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_16xef26_di" bpmnElement="DataOutputAssociation_16xef26">
+        <di:waypoint x="790" y="360" />
+        <di:waypoint x="790" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1">
+        <di:waypoint x="38" y="395" />
+        <di:waypoint x="130" y="395" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="123" y="216" width="74" height="48" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2">
+        <di:waypoint x="270" y="395" />
+        <di:waypoint x="315" y="395" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="319" y="338" width="81" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fa6_di" bpmnElement="Fa6">
+        <di:waypoint x="365" y="395" />
+        <di:waypoint x="410" y="395" />
+        <di:waypoint x="410" y="530" />
+        <di:waypoint x="440" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fa5_di" bpmnElement="Fa5">
+        <di:waypoint x="365" y="395" />
+        <di:waypoint x="410" y="395" />
+        <di:waypoint x="410" y="644" />
+        <di:waypoint x="440" y="644" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fa4_di" bpmnElement="Fa4">
+        <di:waypoint x="365" y="395" />
+        <di:waypoint x="410" y="395" />
+        <di:waypoint x="410" y="420" />
+        <di:waypoint x="440" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fa3_di" bpmnElement="Fa3">
+        <di:waypoint x="365" y="395" />
+        <di:waypoint x="410" y="395" />
+        <di:waypoint x="410" y="310" />
+        <di:waypoint x="440" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fa2_di" bpmnElement="Fa2">
+        <di:waypoint x="365" y="395" />
+        <di:waypoint x="410" y="395" />
+        <di:waypoint x="410" y="200" />
+        <di:waypoint x="440" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fa1_di" bpmnElement="Fa1">
+        <di:waypoint x="365" y="395" />
+        <di:waypoint x="410" y="395" />
+        <di:waypoint x="410" y="90" />
+        <di:waypoint x="440" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fb1_di" bpmnElement="Fb1">
+        <di:waypoint x="580" y="90" />
+        <di:waypoint x="610" y="90" />
+        <di:waypoint x="610" y="395" />
+        <di:waypoint x="645" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fb2_di" bpmnElement="Fb2">
+        <di:waypoint x="580" y="200" />
+        <di:waypoint x="610" y="200" />
+        <di:waypoint x="610" y="395" />
+        <di:waypoint x="645" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fb3_di" bpmnElement="Fb3">
+        <di:waypoint x="580" y="310" />
+        <di:waypoint x="610" y="310" />
+        <di:waypoint x="610" y="395" />
+        <di:waypoint x="645" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fb4_di" bpmnElement="Fb4">
+        <di:waypoint x="580" y="420" />
+        <di:waypoint x="610" y="420" />
+        <di:waypoint x="610" y="395" />
+        <di:waypoint x="645" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fb6_di" bpmnElement="Fb6">
+        <di:waypoint x="580" y="530" />
+        <di:waypoint x="610" y="530" />
+        <di:waypoint x="610" y="395" />
+        <di:waypoint x="645" y="395" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="622" y="338" width="55" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F15_di" bpmnElement="F15">
+        <di:waypoint x="695" y="395" />
+        <di:waypoint x="720" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F16_di" bpmnElement="F16">
+        <di:waypoint x="860" y="395" />
+        <di:waypoint x="895" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F19_di" bpmnElement="F19">
+        <di:waypoint x="920" y="420" />
+        <di:waypoint x="920" y="660" />
+        <di:waypoint x="1040" y="660" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="952" y="628" width="68" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F18_di" bpmnElement="F18">
+        <di:waypoint x="920" y="370" />
+        <di:waypoint x="920" y="210" />
+        <di:waypoint x="1040" y="210" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="954" y="172" width="55" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F17_di" bpmnElement="F17">
+        <di:waypoint x="945" y="395" />
+        <di:waypoint x="1040" y="395" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="948" y="360" width="68" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F24_di" bpmnElement="F24">
+        <di:waypoint x="1285" y="660" />
+        <di:waypoint x="1330" y="660" />
+        <di:waypoint x="1330" y="280" />
+        <di:waypoint x="1110" y="280" />
+        <di:waypoint x="1110" y="245" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1340" y="464" width="53" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F21_di" bpmnElement="F21">
+        <di:waypoint x="1180" y="210" />
+        <di:waypoint x="1242" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F25_di" bpmnElement="F25">
+        <di:waypoint x="1260" y="685" />
+        <di:waypoint x="1260" y="700" />
+        <di:waypoint x="1400" y="700" />
+        <di:waypoint x="1400" y="-20" />
+        <di:waypoint x="1180" y="-20" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1393" y="368" width="135" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F27_di" bpmnElement="F27">
+        <di:waypoint x="1160" y="33" />
+        <di:waypoint x="1160" y="55" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F23_di" bpmnElement="F23">
+        <di:waypoint x="1260" y="635" />
+        <di:waypoint x="1260" y="470" />
+        <di:waypoint x="1110" y="470" />
+        <di:waypoint x="1110" y="430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1265" y="532" width="49" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F20_di" bpmnElement="F20">
+        <di:waypoint x="1180" y="395" />
+        <di:waypoint x="1242" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F22_di" bpmnElement="F22">
+        <di:waypoint x="1180" y="660" />
+        <di:waypoint x="1235" y="660" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Fb5_di" bpmnElement="Fb5">
+        <di:waypoint x="580" y="644" />
+        <di:waypoint x="610" y="644" />
+        <di:waypoint x="610" y="395" />
+        <di:waypoint x="645" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_1kqtcbg_di" bpmnElement="DataInputAssociation_1kqtcbg">
+        <di:waypoint x="510" y="745" />
+        <di:waypoint x="510" y="694" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_16d0jzo_di" bpmnElement="DataOutputAssociation_16d0jzo">
+        <di:waypoint x="510" y="694" />
+        <di:waypoint x="510" y="745" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F26_di" bpmnElement="F26">
+        <di:waypoint x="1040" y="-20" />
+        <di:waypoint x="200" y="-20" />
+        <di:waypoint x="200" y="360" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="495" y="-58" width="236" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

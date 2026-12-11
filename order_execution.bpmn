@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:storm="http://storm.bpmn2.ru/ns" id="Definitions_2" targetNamespace="http://zoology.example/bpmn">
+  <bpmn:collaboration id="Collaboration_2">
+    <bpmn:participant id="Pool_Shop" name="Интернет-магазин «Зоология»" processRef="Process_Order" />
+    <bpmn:participant id="Pool_Courier" name="Курьерская служба" />
+    <bpmn:participant id="Pool_Bank" name="Банк" />
+    <bpmn:participant id="Pool_Buyer" name="Покупатель" />
+    <bpmn:messageFlow id="M7" name="Статус доставки" sourceRef="Pool_Courier" targetRef="Catch_Status" />
+    <bpmn:messageFlow id="M6" name="Номер отправления" sourceRef="Pool_Courier" targetRef="Catch_Track" storm:LabelWidth="102" storm:LabelHeight="24" />
+    <bpmn:messageFlow id="M5" name="Заказ на доставку (public_id)" sourceRef="T_Handover" targetRef="Pool_Courier" storm:LabelWidth="93" storm:LabelHeight="36" />
+    <bpmn:messageFlow id="M3" name="Подтверждение платежа" sourceRef="Pool_Bank" targetRef="Catch_Paid" storm:LabelWidth="131" storm:LabelHeight="24" />
+    <bpmn:messageFlow id="M2" name="Запрос платежа" sourceRef="T_Pay" targetRef="Pool_Bank" />
+    <bpmn:messageFlow id="M4" name="Уведомление об оплате" sourceRef="T_Notify" targetRef="Pool_Buyer" storm:LabelWidth="129" storm:LabelHeight="24" />
+    <bpmn:messageFlow id="Flow_1c7y8r5" name="Уведомление о готовности заказа к выдаче" sourceRef="Activity_0x16t54" targetRef="Pool_Buyer" storm:LabelWidth="300" storm:LabelHeight="36" />
+  </bpmn:collaboration>
+  <bpmn:dataStore id="DataStore_Zoo" name="БД «Зоология»" />
+  <bpmn:process id="Process_Order" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_2" />
+    <bpmn:serviceTask id="T_Create" name="Создать заказ и установить статус &#34;Создан&#34;">
+      <bpmn:documentation>Сохраняет заказ, его позиции и данные получения (самовывоз или доставка) в БД «Зоология». public_id (UUID) формируется при создании заказа.</bpmn:documentation>
+      <bpmn:incoming>O1</bpmn:incoming>
+      <bpmn:outgoing>O2</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DOA_Create">
+        <bpmn:targetRef>DSR_Zoo</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="T_Pay" name="Создать платёж в банке">
+      <bpmn:documentation>Запрос в банк на создание платежа на сумму заказа. Банк возвращает ссылку на страницу оплаты.</bpmn:documentation>
+      <bpmn:incoming>O2</bpmn:incoming>
+      <bpmn:outgoing>O3</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="EB" name="Ожидание оплаты">
+      <bpmn:incoming>O3</bpmn:incoming>
+      <bpmn:outgoing>O4</bpmn:outgoing>
+      <bpmn:outgoing>O5</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Catch_Paid" name="Оплата получена">
+      <bpmn:incoming>O4</bpmn:incoming>
+      <bpmn:outgoing>O6</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Catch_Paid" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="T_Paid" name="Установить статус «Оплачен»">
+      <bpmn:incoming>O6</bpmn:incoming>
+      <bpmn:outgoing>O9</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="T_Notify" name="Уведомить покупателя об оплате">
+      <bpmn:documentation>Push и email через сервисы уведомлений.</bpmn:documentation>
+      <bpmn:incoming>O9</bpmn:incoming>
+      <bpmn:outgoing>O10</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="Gw_Method" name="Способ получения?" default="O11">
+      <bpmn:incoming>O10</bpmn:incoming>
+      <bpmn:outgoing>O11</bpmn:outgoing>
+      <bpmn:outgoing>O12</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="T_Handover" name="Передать заказ курьерской службе (public_id, адрес)">
+      <bpmn:documentation>В курьерскую службу отправляются public_id заказа и адрес доставки. Курьерская служба возвращает номер отправления и позже присылает статусы вместе с public_id (POST /delivery/status).</bpmn:documentation>
+      <bpmn:incoming>O11</bpmn:incoming>
+      <bpmn:outgoing>O13</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="Catch_Track" name="Номер получен">
+      <bpmn:incoming>O13</bpmn:incoming>
+      <bpmn:outgoing>O14</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Catch_Track" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="T_Track" name="Сохранить номер отправления">
+      <bpmn:documentation>Сохраняет delivery.tracking_number, статус доставки «created».</bpmn:documentation>
+      <bpmn:incoming>O14</bpmn:incoming>
+      <bpmn:outgoing>O15</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="Catch_Status" name="Статус&#10;получен" storm:LabelWidth="65" storm:LabelHeight="14">
+      <bpmn:documentation>Курьерская служба присылает статус вместе с public_id. По нему находится заказ, обновляется delivery.status.</bpmn:documentation>
+      <bpmn:incoming>O15</bpmn:incoming>
+      <bpmn:incoming>O18</bpmn:incoming>
+      <bpmn:outgoing>O16</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Catch_Status" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="Gw_Delivered" name="Заказ&#10;доставлен?" storm:LabelWidth="57" storm:LabelHeight="14">
+      <bpmn:incoming>O16</bpmn:incoming>
+      <bpmn:outgoing>O17</bpmn:outgoing>
+      <bpmn:outgoing>O18</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Merge" name="Заказ получен покупателем">
+      <bpmn:incoming>O17</bpmn:incoming>
+      <bpmn:incoming>O20</bpmn:incoming>
+      <bpmn:outgoing>Flow_0k1ewtp</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="O1" sourceRef="Start" targetRef="T_Create" />
+    <bpmn:sequenceFlow id="O2" sourceRef="T_Create" targetRef="T_Pay" />
+    <bpmn:sequenceFlow id="O3" sourceRef="T_Pay" targetRef="EB" />
+    <bpmn:sequenceFlow id="O4" sourceRef="EB" targetRef="Catch_Paid" />
+    <bpmn:sequenceFlow id="O5" sourceRef="EB" targetRef="Timer_Pay" />
+    <bpmn:sequenceFlow id="O6" sourceRef="Catch_Paid" targetRef="T_Paid" />
+    <bpmn:sequenceFlow id="O9" sourceRef="T_Paid" targetRef="T_Notify" />
+    <bpmn:sequenceFlow id="O10" sourceRef="T_Notify" targetRef="Gw_Method" />
+    <bpmn:sequenceFlow id="O11" name="Доставка" sourceRef="Gw_Method" targetRef="T_Handover" />
+    <bpmn:sequenceFlow id="O12" name="Самовывоз" sourceRef="Gw_Method" targetRef="T_Prepare" />
+    <bpmn:sequenceFlow id="O13" sourceRef="T_Handover" targetRef="Catch_Track" />
+    <bpmn:sequenceFlow id="O14" sourceRef="Catch_Track" targetRef="T_Track" />
+    <bpmn:sequenceFlow id="O15" sourceRef="T_Track" targetRef="Catch_Status" />
+    <bpmn:sequenceFlow id="O16" sourceRef="Catch_Status" targetRef="Gw_Delivered" />
+    <bpmn:sequenceFlow id="O17" name="Да" sourceRef="Gw_Delivered" targetRef="Merge" />
+    <bpmn:sequenceFlow id="O18" name="Нет" sourceRef="Gw_Delivered" targetRef="Catch_Status" />
+    <bpmn:sequenceFlow id="O22" sourceRef="T_Done" targetRef="End_Done" />
+    <bpmn:dataStoreReference id="DSR_Zoo" name="БД «Зоология»" dataStoreRef="DataStore_Zoo" />
+    <bpmn:sequenceFlow id="O20" sourceRef="T_Hand" targetRef="Merge" />
+    <bpmn:startEvent id="Start" name="Заказ оформлен покупателем" storm:LabelWidth="81" storm:LabelHeight="24">
+      <bpmn:outgoing>O1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="T_Prepare" name="Подготовить заказ к выдаче">
+      <bpmn:incoming>O12</bpmn:incoming>
+      <bpmn:outgoing>O19</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_0s15nme" sourceRef="Activity_0x16t54" targetRef="T_Hand" />
+    <bpmn:sequenceFlow id="O19" sourceRef="T_Prepare" targetRef="Activity_0x16t54" />
+    <bpmn:endEvent id="End_Closed" name="Заказ не оплачен">
+      <bpmn:incoming>O8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="T_Close" name="Удалить неоплаченный заказ">
+      <bpmn:documentation>Если оплата не пришла за 30 минут, заказ удаляется (DELETE /order/{orderId}).</bpmn:documentation>
+      <bpmn:incoming>O7</bpmn:incoming>
+      <bpmn:outgoing>O8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="Timer_Pay" name="30 минут">
+      <bpmn:incoming>O5</bpmn:incoming>
+      <bpmn:outgoing>O7</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_Timer_Pay">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="O8" sourceRef="T_Close" targetRef="End_Closed" />
+    <bpmn:sequenceFlow id="O7" sourceRef="Timer_Pay" targetRef="T_Close" />
+    <bpmn:sendTask id="Activity_0x16t54" name="Уведомить покупателя о готовности заказа">
+      <bpmn:documentation>Push и email через сервисы уведомлений.</bpmn:documentation>
+      <bpmn:incoming>O19</bpmn:incoming>
+      <bpmn:outgoing>Flow_0s15nme</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="T_Hand" name="Выдать заказ покупателю">
+      <bpmn:incoming>Flow_0s15nme</bpmn:incoming>
+      <bpmn:outgoing>O20</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_0k1ewtp" sourceRef="Merge" targetRef="T_Done" />
+    <bpmn:serviceTask id="T_Done" name="Установить статус «Завершен»">
+      <bpmn:incoming>Flow_0k1ewtp</bpmn:incoming>
+      <bpmn:outgoing>O22</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Done" name="Заказ выполнен">
+      <bpmn:incoming>O22</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_2">
+    <bpmndi:BPMNPlane id="BPMNPlane_2" bpmnElement="Collaboration_2">
+      <bpmndi:BPMNShape id="Pool_Buyer_di" bpmnElement="Pool_Buyer" isHorizontal="true">
+        <dc:Bounds x="1090" y="40" width="620" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Shop_di" bpmnElement="Pool_Shop" isHorizontal="true">
+        <dc:Bounds x="160" y="140" width="2230" height="420" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Create_di" bpmnElement="T_Create">
+        <dc:Bounds x="310" y="395" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Pay_di" bpmnElement="T_Pay">
+        <dc:Bounds x="490" y="395" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EB_di" bpmnElement="EB">
+        <dc:Bounds x="670" y="405" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="650" y="462" width="90" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Paid_di" bpmnElement="Catch_Paid">
+        <dc:Bounds x="780" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="757" y="394" width="85" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Paid_di" bpmnElement="T_Paid">
+        <dc:Bounds x="860" y="395" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Notify_di" bpmnElement="T_Notify">
+        <dc:Bounds x="1040" y="395" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Method_di" bpmnElement="Gw_Method" isMarkerVisible="true">
+        <dc:Bounds x="1240" y="405" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1231" y="458" width="57" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Handover_di" bpmnElement="T_Handover">
+        <dc:Bounds x="1350" y="395" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Track_di" bpmnElement="Catch_Track">
+        <dc:Bounds x="1540" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1522" y="394" width="77" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Track_di" bpmnElement="T_Track">
+        <dc:Bounds x="1620" y="395" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Status_di" bpmnElement="Catch_Status">
+        <dc:Bounds x="1800" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1817" y="384" width="65" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Delivered_di" bpmnElement="Gw_Delivered" isMarkerVisible="true">
+        <dc:Bounds x="1880" y="405" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1911" y="384" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Merge_di" bpmnElement="Merge" isMarkerVisible="true">
+        <dc:Bounds x="1990" y="405" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1979" y="462" width="72" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DSR_Zoo_di" bpmnElement="DSR_Zoo">
+        <dc:Bounds x="355" y="490" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="423" y="514" width="75" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_002cro0_di" bpmnElement="Start">
+        <dc:Bounds x="232" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="210" y="452" width="81" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Prepare_di" bpmnElement="T_Prepare">
+        <dc:Bounds x="1350" y="235" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Closed_di" bpmnElement="End_Closed">
+        <dc:Bounds x="1040" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1015" y="291" width="87" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Close_di" bpmnElement="T_Close">
+        <dc:Bounds x="860" y="235" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_Pay_di" bpmnElement="Timer_Pay">
+        <dc:Bounds x="780" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="775" y="291" width="47" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1b38q5p" bpmnElement="Activity_0x16t54">
+        <dc:Bounds x="1620" y="235" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Hand_di" bpmnElement="T_Hand">
+        <dc:Bounds x="1850" y="235" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Done_di" bpmnElement="T_Done">
+        <dc:Bounds x="2110" y="395" width="140" height="70" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Done_di" bpmnElement="End_Done">
+        <dc:Bounds x="2312" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2290" y="452" width="80" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="O1_di" bpmnElement="O1">
+        <di:waypoint x="268" y="430" />
+        <di:waypoint x="310" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O2_di" bpmnElement="O2">
+        <di:waypoint x="450" y="430" />
+        <di:waypoint x="490" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O3_di" bpmnElement="O3">
+        <di:waypoint x="630" y="430" />
+        <di:waypoint x="670" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O4_di" bpmnElement="O4">
+        <di:waypoint x="720" y="430" />
+        <di:waypoint x="780" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O5_di" bpmnElement="O5">
+        <di:waypoint x="695" y="405" />
+        <di:waypoint x="695" y="270" />
+        <di:waypoint x="780" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O6_di" bpmnElement="O6">
+        <di:waypoint x="816" y="430" />
+        <di:waypoint x="860" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O9_di" bpmnElement="O9">
+        <di:waypoint x="1000" y="430" />
+        <di:waypoint x="1040" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O10_di" bpmnElement="O10">
+        <di:waypoint x="1180" y="430" />
+        <di:waypoint x="1240" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O11_di" bpmnElement="O11">
+        <di:waypoint x="1290" y="430" />
+        <di:waypoint x="1350" y="430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1294" y="408" width="52" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O12_di" bpmnElement="O12">
+        <di:waypoint x="1265" y="405" />
+        <di:waypoint x="1265" y="270" />
+        <di:waypoint x="1350" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1271" y="334" width="57" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O13_di" bpmnElement="O13">
+        <di:waypoint x="1490" y="430" />
+        <di:waypoint x="1540" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O14_di" bpmnElement="O14">
+        <di:waypoint x="1576" y="430" />
+        <di:waypoint x="1620" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O15_di" bpmnElement="O15">
+        <di:waypoint x="1760" y="430" />
+        <di:waypoint x="1800" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O16_di" bpmnElement="O16">
+        <di:waypoint x="1836" y="430" />
+        <di:waypoint x="1880" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O17_di" bpmnElement="O17">
+        <di:waypoint x="1930" y="430" />
+        <di:waypoint x="1990" y="430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1940" y="408" width="30" height="16" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O18_di" bpmnElement="O18">
+        <di:waypoint x="1905" y="405" />
+        <di:waypoint x="1905" y="360" />
+        <di:waypoint x="1818" y="360" />
+        <di:waypoint x="1818" y="412" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1850" y="344" width="20" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O20_di" bpmnElement="O20">
+        <di:waypoint x="1990" y="270" />
+        <di:waypoint x="2015" y="270" />
+        <di:waypoint x="2015" y="405" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O22_di" bpmnElement="O22">
+        <di:waypoint x="2250" y="430" />
+        <di:waypoint x="2312" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0s15nme_di" bpmnElement="Flow_0s15nme">
+        <di:waypoint x="1760" y="270" />
+        <di:waypoint x="1850" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O19_di" bpmnElement="O19">
+        <di:waypoint x="1490" y="270" />
+        <di:waypoint x="1620" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O8_di" bpmnElement="O8">
+        <di:waypoint x="1000" y="270" />
+        <di:waypoint x="1040" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="O7_di" bpmnElement="O7">
+        <di:waypoint x="816" y="270" />
+        <di:waypoint x="860" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0k1ewtp_di" bpmnElement="Flow_0k1ewtp">
+        <di:waypoint x="2040" y="430" />
+        <di:waypoint x="2110" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Bank_di" bpmnElement="Pool_Bank" isHorizontal="true">
+        <dc:Bounds x="540" y="620" width="280" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Courier_di" bpmnElement="Pool_Courier" isHorizontal="true">
+        <dc:Bounds x="1400" y="620" width="440" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DOA_Create_di" bpmnElement="DOA_Create">
+        <di:waypoint x="380" y="465" />
+        <di:waypoint x="380" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M2_di" bpmnElement="M2">
+        <di:waypoint x="560" y="465" />
+        <di:waypoint x="560" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="576" y="514" width="81" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M3_di" bpmnElement="M3">
+        <di:waypoint x="798" y="620" />
+        <di:waypoint x="798" y="448" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="809" y="508" width="131" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M4_di" bpmnElement="M4">
+        <di:waypoint x="1110" y="395" />
+        <di:waypoint x="1110" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1115" y="171" width="129" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M5_di" bpmnElement="M5">
+        <di:waypoint x="1420" y="465" />
+        <di:waypoint x="1420" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1433" y="502" width="93" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M6_di" bpmnElement="M6">
+        <di:waypoint x="1558" y="620" />
+        <di:waypoint x="1558" y="448" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1569" y="508" width="102" height="24" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M7_di" bpmnElement="M7">
+        <di:waypoint x="1818" y="620" />
+        <di:waypoint x="1818" y="448" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1829" y="514" width="82" height="12" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1c7y8r5_di" bpmnElement="Flow_1c7y8r5">
+        <di:waypoint x="1690" y="235" />
+        <di:waypoint x="1690" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1660" y="165" width="300" height="36" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
