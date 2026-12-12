@@ -192,77 +192,17 @@
 
 Внешними системами являются **Банк** (оплата) и **Фонд** (получатель). Пожертвование **сохраняется в БД** только после **успешной** оплаты.
 
-**Код диаграммы:** [sequence_donation.puml](donation_sequence.puml). Откройте [PlantUML Web Server](https://www.plantuml.com/plantuml/uml/) и вставьте код из файла.
+**Код диаграммы:** [sequence_donation.puml](sequence_donation.puml). Откройте [PlantUML Web Server](https://www.plantuml.com/plantuml/uml/) и вставьте код из файла.
 
-```plantuml
-@startuml
-actor "Покупатель" as Buyer
-participant "Веб-сайт" as Web
-participant "API магазина" as API
-database "БД «Зоология»" as DB
-participant "Банк" as Bank
-participant "Фонд" as Fund
-
-Buyer -> Web: Выбирает приют и сумму
-Web -> API: Создать пожертвование
-API -> Bank: Создать платёж
-Bank --> API: Ссылка на оплату
-API --> Web: Ссылка на оплату
-Web --> Buyer: Перенаправление на оплату
-Buyer -> Bank: Оплачивает онлайн
-
-alt Оплата прошла
-    Bank --> API: Подтверждение оплаты
-    API -> DB: Сохранить пожертвование
-    API -> Fund: Передать информацию о пожертвовании
-    API --> Web: Пожертвование принято
-    Web --> Buyer: Спасибо за пожертвование
-else Оплата не прошла
-    Bank --> API: Платёж отклонён
-    note over API, DB: Неоплаченное пожертвование в БД не сохраняется
-    API --> Web: Ошибка оплаты
-    Web --> Buyer: Оплата не прошла
-end
-@enduml
-```
+![PlantUML пожертвование в приют](https://www.plantuml.com/plantuml/uml/XLJ1RjD04BtlLwnw9Z_00PKA8N7ZnjbjVQW8IPKuIDmI1oXIAg9KI9neL8aR5yV4gObhL-eNlFaZtewhhB0IqYhMnlFUp9itipdiHq4l6hnhc-0awlRi0UQei9Onxf58Z0o5N1xOe6-F1X_2dZad-kpax3peHCHUCRveoGW9_aYii3VXyR-WvwzVMTmHyPkVM-GeaIYI0NCQHC5nq0-PQuPlzk4NlgFYVu6A-5oc3uLYNnmrAi-OhCIwLXPqtZR2FyaliTJmoq7dr1YLRrlFdC2d5bSomO85XioJIMnnpsCkNzqnjpAICJNVoTWGxbWKIzODAhQmTCx89JdykY9zIADIdbCLbICpX9EbohRH2ZtEi38EOLk-02jF65uZiIZTezh0ntNMkeMzM68KgtqJFNSwaJcWzfeW9JQhzMxXAy_tWEl7s0NnwQDfQdBXXe_IcA0TULZCV5gdaY_kXR7yQpJhDctfh5DfAooz7AzaeipQJwv1xQPyqWu8tZS8JzOzy4RuSN0ZvIDp3jsMocUt1HImEsc-IUfdCTybG4tG4bE6AgKsHtEZTsr4rCBLlKNolux2TZzi-5mYss-sNpfsHzvQBrd95wNYEzqejDtt73e9JsghVo3RZE92frEYqcAx-qsjNcKL9IC_AvaI7tDdfrlykwPmjg-xt1n-mwzzlOUyxOTyy3VjBm00)
 
 ### Запись в ветеринарную клинику
 
 Расписание и запись ведёт **МИС ветклиники**. Запись **сохраняется в БД** только после её **подтверждения.**
 
-**Код диаграммы:** [sequence_clinic.puml](clinic_sequence.puml). Откройте [PlantUML Web Server](https://www.plantuml.com/plantuml/uml/) и вставьте код из файла.
+**Код диаграммы:** [sequence_clinic.puml](sequence_clinic.puml). Откройте [PlantUML Web Server](https://www.plantuml.com/plantuml/uml/) и вставьте код из файла.
 
-```plantuml
-@startuml
-actor "Покупатель" as Buyer
-participant "Веб-сайт" as Web
-participant "API магазина" as API
-database "БД «Зоология»" as DB
-participant "МИС ветклиники" as MIS
-
-Buyer -> Web: Выбирает клинику и услугу
-Web -> API: Запросить расписание
-API -> MIS: Получить специалистов и свободное время
-MIS --> API: Специалисты и свободное время
-API --> Web: Расписание
-Web --> Buyer: Показывает доступное время
-
-Buyer -> Web: Выбирает специалиста и время
-Web -> API: Записать на приём
-API -> MIS: Создать запись
-
-alt Время свободно
-    MIS --> API: Запись подтверждена
-    API -> DB: Сохранить запись
-    API --> Web: Запись создана
-    Web --> Buyer: Запись подтверждена
-else Время занято
-    MIS --> API: Время недоступно
-    API --> Web: Ошибка записи
-    Web --> Buyer: Предлагает выбрать другое время
-end
-@enduml
-```
+![PlantUML запись в ветклинику](https://www.plantuml.com/plantuml/uml/ZLIzQjjG6DtlKroo-mKwbDHaoL0eTEYi91e2RXfiPUYMsFG7OZ09XNGeJJrtiMMflhLi6V84vtkZdljL4eebo0yoClVydE_S3-yFeg0VNRplcU0u-j2tUxX7ZfMCiCLCXaYHoNZF1WFRlVWOziqvqQV7f-V1MKJiBS_d7Rd237zbgB1tuT5ZqAitXnPh8XPybd3OOAP87fYJ80gEWa58hHjyim-_SOUS_nboufrC7ZB57dHtd7_WEwOMCLA6N25JNSStf_ZNXs-DqSIsyz9dUc5nAzUOK_EIESYoTPgCB9oL4KV9EFj2HeOaSdrASk_8sPAP4-1aA6FhPVXb2wVZUvNK4EmvT2V75qan-L8m59tAPpZYCy-J8I6nEbyXvlkSJqAj72bdeqMAjKmCzModoZ9joiZrqoAQhIhZLqjwdYX2Uoi6MFbBOt5nMLg2N1sv84sFfoflhM36x7MHHl55IYqH6-BrAfpSOFsuyIdpB96Kq6N9bR4nGIzYdjAaqPMn_DEUczPUQ-k13Ck5eyOVab8VHMb5XeFk_mZoYGZjj1cZWbSLrLqOgXYWqjwzasU52dk3i3wiHjZ8XD3ce7KWsUdk3RTa_YbVuJ3tor4R3wuryRsg9yY8MvHR5Fl5u45nKubSqcwnkqxXsOdPvmT_dlu1)
 
 ---
 
