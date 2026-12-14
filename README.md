@@ -248,6 +248,8 @@
 
 API интернет-магазина сети зоомагазинов «Зоология» предоставляет операции для управления пользователями, товарами, избранным, комментариями, заказами, пожертвованиями и записями на услуги для животных и прием к ветеринару. Информация о банках, фондах и ветклиниках предоставляется внешними системами. **Всего 16 путей.**
 
+[Интерактивная спецификация OpenAPI в Swagger Editor](https://jdegre.github.io/editor/?url=https://raw.githubusercontent.com/AlexeyPodkovyrov/zoo_market/main/openapi.yaml)
+
 **Спецификация OpenAPI:** [openapi.yaml](openapi.yaml) или [openapi.json](openapi.json). Откройте [Swagger Editor](https://forge.etsi.org/swagger/editor/) и загрузите файл через **File -> Import file** или **просто вставьте код из файла в редактор.**
 
 ![openapi_page1](openapi_page1.png)
