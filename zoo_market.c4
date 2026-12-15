@@ -1,0 +1,276 @@
+specification {
+  element person {
+    style {
+      shape person
+      color primary
+    }
+  }
+  element externalPerson {
+    style {
+      shape person
+      color muted
+    }
+  }
+  element externalSystem {
+    style {
+      color muted
+    }
+  }
+  element softwareSystem
+  element container
+  element component
+
+  tag stage1
+  tag stage2
+  tag stage3
+  tag stage4
+  tag stage5
+  tag planned 
+}
+
+model {
+
+  buyer = person 'Покупатель' {
+    description 'Покупает товары и животных, делает пожертвования, записывается на услуги и в ветклиники'
+  }
+
+  breeder = person 'Заводчик' {
+    description 'Размещает породистых кошек и собак на продажу'
+  }
+
+  administrator = person 'Администратор' {
+    description 'Управляет каталогом, заказами, животными, услугами, ветклиниками и пользователями'
+  }
+
+  zoo = softwareSystem 'Интернет-магазин «Зоология»' {
+    description 'Маркетплейс сети зоомагазинов: товары, животные, донаты, услуги и запись в ветклиники'
+
+    web = container 'Веб-сайт' {
+      #stage1
+      technology 'Web SPA'
+      description 'Витрина для покупателей и заводчиков'
+      style {
+        shape browser
+      }
+    }
+
+    adminPanel = container 'Админ-панель' {
+      #stage1
+      technology 'Web SPA'
+      description 'Управление сущностями магазина'
+      style {
+        shape browser
+      }
+    }
+
+    mobile = container 'Мобильное приложение' {
+      #stage5
+      technology 'iOS / Android'
+      description 'Мобильная версия витрины'
+      style {
+        shape mobile
+      }
+    }
+
+    api = container 'Backend API' {
+      #stage1
+      technology 'REST, OpenAPI 3.0'
+      description 'Бизнес-логика магазина. Доступ по токену (/user/login)'
+
+      auth = component 'Пользователи' {
+        #stage1
+        technology 'Модуль'
+        description 'Вход и выход, покупатели и заводчики. API: /user/login, /user/logout, /user'
+      }
+
+      catalog = component 'Каталог' {
+        #stage1
+        technology 'Модуль'
+        description 'Просмотр и поиск товаров. API: /product'
+      }
+
+      favorites = component 'Избранное' {
+        #stage1
+        technology 'Модуль'
+        description 'Избранные товары пользователя. API: /user/{id}/favorite'
+      }
+
+      orders = component 'Заказы' {
+        #stage1
+        technology 'Модуль'
+        description 'Заказ, статусы, самовывоз или доставка, оплата. API: /order'
+      }
+
+      animals = component 'Животные' {
+        #stage2
+        technology 'Модуль'
+        description 'Объявления заводчиков и заявки на покупку. API: /animal, /animal-purchase'
+      }
+
+      donations = component 'Пожертвования' {
+        #stage2
+        technology 'Модуль'
+        description 'Приюты и пожертвования. API: /fund, /donation'
+      }
+
+      clinics = component 'Ветклиники' {
+        #stage3
+        technology 'Модуль'
+        description 'Клиники и записи на приём. API: /clinic, /clinic-appointment'
+      }
+
+      services = component 'Услуги' {
+        #stage4
+        technology 'Модуль'
+        description 'Стрижка, передержка, выгул и записи на них. API: /service, /service-appointment'
+      }
+
+      loyalty = component 'Лояльность и рекомендации' {
+        #planned
+        technology 'Модуль'
+        description 'Скидки, бонусы и персональные подборки по избранному и истории покупок. Из README, в OpenAPI пока нет'
+      }
+    }
+
+    integrations = container 'Сервис интеграций' {
+      #stage1
+      technology 'Адаптеры, очереди, вебхуки'
+      description 'Единая точка обмена с внешними системами: повторы, статусы, отказоустойчивость'
+    }
+
+    db = container 'База данных' {
+      #stage1
+      technology 'Облачная СУБД'
+      description 'Пользователи, товары, заказы, животные, пожертвования, записи'
+      style {
+        shape cylinder
+      }
+    }
+  }
+
+  bank = externalSystem 'Банк' {
+    description 'Платёжный шлюз: только онлайн-оплата, без наличных'
+  }
+
+  courier = externalSystem 'Курьерская служба' {
+    description 'Доставка заказов'
+  }
+
+  fund = externalSystem 'Фонд' {
+    description 'Приюты для животных, получатели пожертвований'
+  }
+
+  specialist = externalPerson 'Специалист' {
+    description 'Выполняет услуги для животных: стрижка, передержка, выгул'
+  }
+
+  mis = externalSystem 'МИС ветклиник' {
+    description 'Расписание и запись на приём в ветклиники'
+  }
+
+  onec = externalSystem '1С' {
+    description 'Учёт: накладные и платёжные документы'
+  }
+
+  notifier = externalSystem 'Сервисы уведомлений' {
+    description 'Push и email'
+  }
+
+  buyer -> zoo.web 'Покупает, жертвует, записывается'
+  buyer -> zoo.mobile 'Пользуется с телефона'
+  breeder -> zoo.web 'Размещает животных'
+  administrator -> zoo.adminPanel 'Управляет данными'
+
+  zoo.web -> zoo.api 'Запросы REST'
+  zoo.adminPanel -> zoo.api 'Запросы REST'
+  zoo.mobile -> zoo.api 'Запросы REST'
+  zoo.api -> zoo.db 'Читает и пишет данные'
+  zoo.api -> zoo.integrations 'Запускает обмен с внешними системами'
+
+  zoo.integrations -> bank 'Создаёт платежи'
+  bank -> zoo.integrations 'Сообщает результат оплаты'
+  zoo.integrations -> courier 'Передаёт заказы на доставку'
+  courier -> zoo.integrations 'Сообщает номер отправления и статус'
+  zoo.integrations -> fund 'Передаёт пожертвования'
+  zoo.integrations -> specialist 'Передаёт записи на услуги'
+  zoo.integrations -> mis 'Запрашивает клиники, передаёт записи'
+  mis -> zoo.integrations 'Сообщает статус записи'
+  zoo.integrations -> onec 'Выгружает накладные и платёжные документы'
+  zoo.integrations -> notifier 'Отправляет push и email'
+
+  zoo.api.auth -> zoo.db 'Пользователи'
+  zoo.api.catalog -> zoo.db 'Товары'
+  zoo.api.favorites -> zoo.db 'Избранное'
+  zoo.api.favorites -> zoo.api.catalog 'Ссылается на товары'
+  zoo.api.orders -> zoo.db 'Заказы'
+  zoo.api.orders -> zoo.api.catalog 'Проверяет товары и остатки'
+  zoo.api.orders -> zoo.integrations 'Оплата, доставка, документы'
+  zoo.api.animals -> zoo.db 'Животные и заявки'
+  zoo.api.donations -> zoo.db 'Пожертвования'
+  zoo.api.donations -> zoo.integrations 'Оплата и передача фонду'
+  zoo.api.clinics -> zoo.db 'Записи на приём'
+  zoo.api.clinics -> zoo.integrations 'Обмен с МИС'
+  zoo.api.services -> zoo.db 'Записи на услуги'
+  zoo.api.services -> zoo.integrations 'Передача специалисту'
+  zoo.api.loyalty -> zoo.api.orders 'История покупок'
+  zoo.api.loyalty -> zoo.api.favorites 'Лайки'
+}
+
+views {
+
+  view index {
+    title 'C1. Контекст системы'
+    include *
+  }
+
+  view containers of zoo {
+    title 'C2. Контейнеры'
+    include *
+  }
+
+  view apiComponents of zoo.api {
+    title 'C3. Компоненты Backend API'
+    include *
+  }
+
+  dynamic view orderFlow {
+    title 'Заказ: оформление, онлайн-оплата и доставка'
+
+    buyer -> zoo.web 'Выбирает товары и способ получения'
+    zoo.web -> zoo.api.orders 'POST /order (pickup или delivery)'
+    zoo.api.orders -> zoo.db 'Сохраняет заказ (created)'
+    zoo.api.orders -> zoo.integrations 'Запрашивает оплату'
+    zoo.integrations -> bank 'Создаёт платёж'
+    bank -> zoo.integrations 'Результат оплаты'
+    zoo.integrations -> zoo.api.orders 'Заказ оплачен (paid)'
+    zoo.integrations -> courier 'Передаёт заказ на доставку'
+    courier -> zoo.integrations 'Номер отправления'
+    zoo.integrations -> notifier 'Уведомляет покупателя'
+  }
+
+  dynamic view donationFlow {
+    title 'Пожертвование в приют'
+
+    buyer -> zoo.web 'Выбирает приют и сумму'
+    zoo.web -> zoo.api.donations 'POST /donation'
+    zoo.api.donations -> zoo.db 'Сохраняет пожертвование (pending)'
+    zoo.api.donations -> zoo.integrations 'Запрашивает оплату'
+    zoo.integrations -> bank 'Создаёт платёж'
+    bank -> zoo.integrations 'Результат оплаты'
+    zoo.integrations -> fund 'Передаёт пожертвование'
+    zoo.integrations -> zoo.api.donations 'Пожертвование выполнено (completed)'
+  }
+
+  dynamic view vetFlow {
+    title 'Запись в ветклинику'
+
+    buyer -> zoo.web 'Выбирает клинику и время'
+    zoo.web -> zoo.api.clinics 'POST /clinic-appointment'
+    zoo.api.clinics -> zoo.db 'Сохраняет запись (pending)'
+    zoo.api.clinics -> zoo.integrations 'Передаёт запись'
+    zoo.integrations -> mis 'Создаёт запись на приём'
+    mis -> zoo.integrations 'Статус записи'
+    zoo.integrations -> zoo.api.clinics 'Запись подтверждена (confirmed)'
+    zoo.integrations -> notifier 'Уведомляет покупателя'
+  }
+}
