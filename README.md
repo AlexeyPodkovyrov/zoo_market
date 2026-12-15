@@ -29,7 +29,7 @@
 [![Sequence Clinic (PlantUML)](https://img.shields.io/badge/Sequence%20Clinic-PlantUML-A94442?logo=plantuml&logoColor=white)](https://www.plantuml.com/plantuml/uml/ZLIzQjjG6DtlKroo-mKwbDHaoL0eTEYi91e2RXfiPUYMsFG7OZ09XNGeJJrtiMMflhLi6V84vtkZdljL4eebo0yoClVydE_S3-yFeg0VNRplcU0u-j2tUxX7ZfMCiCLCXaYHoNZF1WFRlVWOziqvqQV7f-V1MKJiBS_d7Rd237zbgB1tuT5ZqAitXnPh8XPybd3OOAP87fYJ80gEWa58hHjyim-_SOUS_nboufrC7ZB57dHtd7_WEwOMCLA6N25JNSStf_ZNXs-DqSIsyz9dUc5nAzUOK_EIESYoTPgCB9oL4KV9EFj2HeOaSdrASk_8sPAP4-1aA6FhPVXb2wVZUvNK4EmvT2V75qan-L8m59tAPpZYCy-J8I6nEbyXvlkSJqAj72bdeqMAjKmCzModoZ9joiZrqoAQhIhZLqjwdYX2Uoi6MFbBOt5nMLg2N1sv84sFfoflhM36x7MHHl55IYqH6-BrAfpSOFsuyIdpB96Kq6N9bR4nGIzYdjAaqPMn_DEUczPUQ-k13Ck5eyOVab8VHMb5XeFk_mZoYGZjj1cZWbSLrLqOgXYWqjwzasU52dk3i3wiHjZ8XD3ce7KWsUdk3RTa_YbVuJ3tor4R3wuryRsg9yY8MvHR5Fl5u45nKubSqcwnkqxXsOdPvmT_dlu1)
 
 [![C4 (LikeC4)](https://img.shields.io/badge/C4-LikeC4-4A7E96?logo=diagramsdotnet&logoColor=white)](https://playground.likec4.dev/share/xbS6T0huE5/)
-[![DataBase (dbdiagram.io)](https://img.shields.io/badge/Databse-dbdiagram.io-2F659A?logo=databricks&logoColor=white)](https://dbdiagram.io/e/6b0d30f04af980b2fbc4a0e1/6b0d37d06514799802458561)
+[![DataBase (dbdiagram.io)](https://img.shields.io/badge/Database-dbdiagram.io-2F659A?logo=databricks&logoColor=white)](https://dbdiagram.io/e/6b0d30f04af980b2fbc4a0e1/6b0d37d06514799802458561)
 [![OpenAPI (Swagger)](https://img.shields.io/badge/OpenAPI-Swagger-76D729?logo=swagger&logoColor=white)](https://jdegre.github.io/editor/?url=https://raw.githubusercontent.com/AlexeyPodkovyrov/zoo_market/main/openapi.yaml)
 
 ---
@@ -205,6 +205,8 @@
 
 Внешними системами являются **Банк** (оплата) и **Фонд** (получатель). Пожертвование **сохраняется в БД** только после **успешной** оплаты.
 
+[Интерактивная диаграмма в PlantUML](https://www.plantuml.com/plantuml/uml/XLJ1RjD04BtlLwnw9Z_00PKA8N7ZnjbjVQW8IPKuIDmI1oXIAg9KI9neL8aR5yV4gObhL-eNlFaZtewhhB0IqYhMnlFUp9itipdiHq4l6hnhc-0awlRi0UQei9Onxf58Z0o5N1xOe6-F1X_2dZad-kpax3peHCHUCRveoGW9_aYii3VXyR-WvwzVMTmHyPkVM-GeaIYI0NCQHC5nq0-PQuPlzk4NlgFYVu6A-5oc3uLYNnmrAi-OhCIwLXPqtZR2FyaliTJmoq7dr1YLRrlFdC2d5bSomO85XioJIMnnpsCkNzqnjpAICJNVoTWGxbWKIzODAhQmTCx89JdykY9zIADIdbCLbICpX9EbohRH2ZtEi38EOLk-02jF65uZiIZTezh0ntNMkeMzM68KgtqJFNSwaJcWzfeW9JQhzMxXAy_tWEl7s0NnwQDfQdBXXe_IcA0TULZCV5gdaY_kXR7yQpJhDctfh5DfAooz7AzaeipQJwv1xQPyqWu8tZS8JzOzy4RuSN0ZvIDp3jsMocUt1HImEsc-IUfdCTybG4tG4bE6AgKsHtEZTsr4rCBLlKNolux2TZzi-5mYss-sNpfsHzvQBrd95wNYEzqejDtt73e9JsghVo3RZE92frEYqcAx-qsjNcKL9IC_AvaI7tDdfrlykwPmjg-xt1n-mwzzlOUyxOTyy3VjBm00)
+
 **Код диаграммы:** [sequence_donation.puml](sequence_donation.puml). Откройте [PlantUML Web Server](https://www.plantuml.com/plantuml/uml/) и вставьте код из файла.
 
 ![PlantUML пожертвование в приют](https://www.plantuml.com/plantuml/png/XLJ1RjD04BtlLwnw9Z_00PKA8N7ZnjbjVQW8IPKuIDmI1oXIAg9KI9neL8aR5yV4gObhL-eNlFaZtewhhB0IqYhMnlFUp9itipdiHq4l6hnhc-0awlRi0UQei9Onxf58Z0o5N1xOe6-F1X_2dZad-kpax3peHCHUCRveoGW9_aYii3VXyR-WvwzVMTmHyPkVM-GeaIYI0NCQHC5nq0-PQuPlzk4NlgFYVu6A-5oc3uLYNnmrAi-OhCIwLXPqtZR2FyaliTJmoq7dr1YLRrlFdC2d5bSomO85XioJIMnnpsCkNzqnjpAICJNVoTWGxbWKIzODAhQmTCx89JdykY9zIADIdbCLbICpX9EbohRH2ZtEi38EOLk-02jF65uZiIZTezh0ntNMkeMzM68KgtqJFNSwaJcWzfeW9JQhzMxXAy_tWEl7s0NnwQDfQdBXXe_IcA0TULZCV5gdaY_kXR7yQpJhDctfh5DfAooz7AzaeipQJwv1xQPyqWu8tZS8JzOzy4RuSN0ZvIDp3jsMocUt1HImEsc-IUfdCTybG4tG4bE6AgKsHtEZTsr4rCBLlKNolux2TZzi-5mYss-sNpfsHzvQBrd95wNYEzqejDtt73e9JsghVo3RZE92frEYqcAx-qsjNcKL9IC_AvaI7tDdfrlykwPmjg-xt1n-mwzzlOUyxOTyy3VjBm00)
@@ -212,6 +214,8 @@
 ### Запись в ветеринарную клинику
 
 Расписание и запись ведёт **МИС ветклиники**. Запись **сохраняется в БД** только после её **подтверждения.**
+
+[Интерактивная диаграмма в PlantUML](https://www.plantuml.com/plantuml/uml/ZLIzQjjG6DtlKroo-mKwbDHaoL0eTEYi91e2RXfiPUYMsFG7OZ09XNGeJJrtiMMflhLi6V84vtkZdljL4eebo0yoClVydE_S3-yFeg0VNRplcU0u-j2tUxX7ZfMCiCLCXaYHoNZF1WFRlVWOziqvqQV7f-V1MKJiBS_d7Rd237zbgB1tuT5ZqAitXnPh8XPybd3OOAP87fYJ80gEWa58hHjyim-_SOUS_nboufrC7ZB57dHtd7_WEwOMCLA6N25JNSStf_ZNXs-DqSIsyz9dUc5nAzUOK_EIESYoTPgCB9oL4KV9EFj2HeOaSdrASk_8sPAP4-1aA6FhPVXb2wVZUvNK4EmvT2V75qan-L8m59tAPpZYCy-J8I6nEbyXvlkSJqAj72bdeqMAjKmCzModoZ9joiZrqoAQhIhZLqjwdYX2Uoi6MFbBOt5nMLg2N1sv84sFfoflhM36x7MHHl55IYqH6-BrAfpSOFsuyIdpB96Kq6N9bR4nGIzYdjAaqPMn_DEUczPUQ-k13Ck5eyOVab8VHMb5XeFk_mZoYGZjj1cZWbSLrLqOgXYWqjwzasU52dk3i3wiHjZ8XD3ce7KWsUdk3RTa_YbVuJ3tor4R3wuryRsg9yY8MvHR5Fl5u45nKubSqcwnkqxXsOdPvmT_dlu1)
 
 **Код диаграммы:** [sequence_clinic.puml](sequence_clinic.puml). Откройте [PlantUML Web Server](https://www.plantuml.com/plantuml/uml/) и вставьте код из файла.
 
@@ -224,6 +228,8 @@
 Диаграмма описывает системный контекст, демонстрируя границы маркетплейса и его взаимодействие с внешним миром. В центре находится сама система, окруженная пользователями (**Покупатель**, **Заводчик**) и внешними сервисами, обеспечивающими бизнес-логику: платежи (**Банк**), логистику (**Курьерская служба**), благотворительность (**Фонд**), услуги (**Специалист**), медицинские записи (**МИС Ветклиники**), а также уведомления (**Сервис уведомлений**) и учет (**1С:Предприятие**).
 
 [Интерактивная диаграмма в LikeC4](https://playground.likec4.dev/share/xbS6T0huE5/)
+
+**Спецификация C4:** [zoo_market.c4](zoo_market.c4). Откройте [LikeC4 Playground](https://playground.likec4.dev/) и вставьте код из файла в редактор.
 
 ---
 
